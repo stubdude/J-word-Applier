@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Job Application Tracker</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Job Application Tracker</h1>
+      <div class="header-row">
+        <nav class="tabs">
+          <button data-tab="all" class="active">All Resumes</button>
+          <button data-tab="applied">Applied</button>
+          <button data-tab="today">Today</button>
+          <a class="btn secondary" href="/daily">Daily Runner</a>
+          <a class="btn secondary" href="/offseason">Off-Season Runner</a>
+        </nav>
+        <div class="search-box" style="display: grid; grid-template-columns: 1fr auto; gap: 8px;">
+          <input id="search-input" type="search" placeholder="Search company, role, link, notes" />
+          <button id="add-job-btn" class="btn">Add Job</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="list"></section>
+    </main>
+
+    <template id="row-template">
+      <div class="row">
+        <div class="main">
+          <div class="title">
+            <span class="company"></span>
+            <span class="sep">·</span>
+            <span class="role"></span>
+          </div>
+          <div class="meta">
+            <a class="link" target="_blank" rel="noopener noreferrer">Apply</a>
+            <span class="dot">•</span>
+            <a class="pdf" target="_blank" rel="noopener noreferrer"></a>
+            <span class="dot">•</span>
+            <span class="location" title="Location"></span>
+            <span class="dot">•</span>
+            <span class="date"></span>
+            <span class="today-badge" hidden>Today</span>
+          </div>
+        </div>
+        <div class="status">
+          <label><input type="checkbox" class="applied-checkbox" /> Applied</label>
+          <select class="status-select">
+            <option>Not Applied</option>
+            <option>Applied</option>
+            <option>Interview</option>
+            <option>Offer</option>
+            <option>Rejected</option>
+          </select>
+          <input class="notes" type="text" placeholder="Notes" />
+          <button class="save">Save</button>
+          <button class="delete danger">Delete</button>
+          <span class="saved" hidden>Saved</span>
+        </div>
+      </div>
+    </template>
+
+    <dialog id="add-job-dialog">
+      <form method="dialog" id="add-job-form">
+        <h3 style="margin-top:0">Add Job</h3>
+        <div style="display:grid; gap:8px; min-width: 420px;">
+          <input id="aj-company" name="company" type="text" placeholder="Company" required />
+          <input id="aj-role" name="role" type="text" placeholder="Role" required />
+          <input id="aj-link" name="application_link" type="url" placeholder="Application Link (https://...)" required />
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+          <button type="button" id="aj-cancel" class="btn secondary">Cancel</button>
+          <button type="submit" class="btn">Add</button>
+        </div>
+        <p id="aj-msg" style="color:#9aa7b2; margin:8px 0 0 0;"></p>
+      </form>
+    </dialog>
+
+    <script src="/static/app.js"></script>
+  </body>
+  </html>
+
+

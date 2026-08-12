@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Daily Runner</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <style>
+      .runner {
+        max-width: 1280px; margin: 20px auto; padding: 0 16px;
+        display: grid; grid-template-columns: 420px 1fr; gap: 16px;
+      }
+      .panel { background: rgba(18,21,26,0.8); border: 1px solid var(--border); border-radius: 12px; }
+      .panel h2 { margin: 0; padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 16px; }
+      .panel .body { padding: 12px 16px; }
+      .company-list { display: grid; grid-template-columns: 1fr auto auto; gap: 8px 10px; align-items: start; }
+      .company-list .name { color: var(--text); display: flex; flex-direction: column; gap: 6px; }
+      .company-list .name ul { margin: 0; padding-left: 24px; color: var(--muted); }
+      .company-list .name li { list-style: disc; }
+      .company-list .check { display: flex; align-items: start; justify-content: center; padding-top: 2px; }
+      .company-list .count { color: var(--muted); font-size: 12px; }
+      .actions { display: flex; gap: 8px; margin-top: 12px; }
+      .btn { background: var(--accent); color: white; border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+      .btn.secondary { background: var(--panel); color: var(--text); border-color: var(--border); }
+      .btn.danger { background: #ef4444; border-color: #ef4444; }
+      .terminal { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 12px; line-height: 1.5; color: #cbd5e1; background: #0a0f1a; border-radius: 12px; border: 1px solid var(--border); height: 70vh; overflow: auto; padding: 12px 14px; }
+      .terminal .line { white-space: pre-wrap; word-break: break-word; }
+      header .header-row { grid-template-columns: 1fr 420px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Daily Runner</h1>
+      <div class="header-row">
+        <nav class="tabs">
+          <a class="btn secondary" href="/">← Back to Tracker</a>
+        </nav>
+        <div></div>
+      </div>
+    </header>
+
+    <div class="runner">
+      <div class="panel">
+        <h2>Companies Today</h2>
+        <div class="body">
+          <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <label style="display:flex; gap:6px; align-items:center;">
+              <span>Source:</span>
+              <select id="source">
+                <option value="simplify">Simplify (Age = 0d)</option>
+                <option value="vansh">Vansh (Date Posted = Today)</option>
+                <option value="both">Both</option>
+              </select>
+            </label>
+          </div>
+          <div id="companies" class="company-list"></div>
+          <div class="actions">
+            <button id="run-selected" class="btn">Run Selected</button>
+            <button id="run-all" class="btn secondary">Run All</button>
+            <button id="run-cancel" class="btn danger">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Terminal</h2>
+        <div class="body">
+          <div id="terminal" class="terminal"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const term = document.getElementById('terminal');
+      const companiesEl = document.getElementById('companies');
+      const runAllBtn = document.getElementById('run-all');
+      const runSelBtn = document.getElementById('run-selected');
+      const runCancelBtn = document.getElementById('run-cancel');
+      const sourceSel = document.getElementById('source');
+
+      function appendLine(text) {
+        const div = document.createElement('div');
+        div.className = 'line';
+        div.textContent = text;
+        term.appendChild(div);
+        term.scrollTop = term.scrollHeight;
+      }
+
+      async function loadCompanies() {
+        companiesEl.innerHTML = '';
+        try {
+          let items = [];
+          const source = sourceSel.value;
+          if (source === 'simplify') {
+            const resp = await fetch('/api/companies');
+            const json = await resp.json();
+            items = json.items || [];
+          } else if (source === 'vansh') {
+            const resp = await fetch('/api/vansh-companies');
+            const json = await resp.json();
+            items = json.items || [];
+          } else {
+            const [r1, r2] = await Promise.all([
+              fetch('/api/companies').then(r => r.json()).catch(() => ({items:[]})),
+              fetch('/api/vansh-companies').then(r => r.json()).catch(() => ({items:[]})),
+            ]);
+            const map = new Map();
+            for (const src of [r1.items||[], r2.items||[]]) {
+              for (const it of src) {
+                const key = (it.company || '').toLowerCase();
+                if (!map.has(key)) map.set(key, {company: it.company, count: 0, roles: []});
+                const e = map.get(key);
+                e.count += (it.count || 0);
+                for (const role of (it.roles||[])) {
+                  if (!e.roles.includes(role)) e.roles.push(role);
+                }
+              }
+            }
+            items = Array.from(map.values()).sort((a,b) => a.company.localeCompare(b.company));
+          }
+          for (const it of items) {
+            const row = document.createElement('div');
+            row.style.display = 'contents';
+            const label = document.createElement('label');
+            label.className = 'name';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = it.company;
+            cb.id = 'cb-' + btoa(encodeURIComponent(it.company)).replace(/=+$/,'');
+            label.setAttribute('for', cb.id);
+            label.append(it.company);
+            if (Array.isArray(it.roles) && it.roles.length) {
+              const ul = document.createElement('ul');
+              for (const role of it.roles) {
+                const li = document.createElement('li');
+                li.textContent = role;
+                ul.appendChild(li);
+              }
+              label.appendChild(ul);
+            }
+            const checkCell = document.createElement('div');
+            checkCell.className = 'check';
+            checkCell.appendChild(cb);
+            const count = document.createElement('div');
+            count.className = 'count';
+            count.textContent = it.count + ' roles';
+            companiesEl.appendChild(label);
+            companiesEl.appendChild(checkCell);
+            companiesEl.appendChild(count);
+          }
+        } catch (e) {
+          companiesEl.textContent = 'Failed to load companies';
+        }
+      }
+
+      let es = null;
+      let running = false;
+      function setRunning(val) {
+        running = val;
+        runAllBtn.disabled = val;
+        runSelBtn.disabled = val;
+        sourceSel.disabled = val;
+        runCancelBtn.disabled = !val;
+      }
+      function run(companies) {
+        if (running) { appendLine('[info] A run is already in progress.'); return; }
+        term.innerHTML = '';
+        const source = sourceSel.value;
+        const url = new URL(source === 'both' ? '/api/run-daily-all' : '/api/run-daily', window.location.origin);
+        if (source !== 'both' && Array.isArray(companies) && companies.length) {
+          url.searchParams.set('companies', companies.join(','));
+        }
+        es = new EventSource(url);
+        setRunning(true);
+        es.addEventListener('start', (ev) => appendLine(ev.data));
+        es.addEventListener('end', (ev) => { appendLine('— ' + ev.data + ' —'); es.close(); setRunning(false); es = null; });
+        es.onerror = () => { appendLine('[error] connection lost'); es && es.close(); setRunning(false); es = null; };
+        es.onmessage = (ev) => appendLine(ev.data);
+      }
+
+      runAllBtn.addEventListener('click', () => run([]));
+      runSelBtn.addEventListener('click', () => {
+        const selected = Array.from(companiesEl.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+        run(selected);
+      });
+      runCancelBtn.addEventListener('click', async () => {
+        try {
+          await fetch('/api/cancel-run', { method: 'POST' });
+        } catch (e) {}
+        if (es) { es.close(); es = null; }
+        setRunning(false);
+        appendLine('— Cancel requested —');
+      });
+      sourceSel.addEventListener('change', () => loadCompanies());
+
+      loadCompanies();
+    </script>
+  </body>
+  </html>
+
+

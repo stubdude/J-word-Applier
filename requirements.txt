@@ -1,0 +1,9 @@
+requests>=2.31.0
+markdown>=3.4.4
+beautifulsoup4>=4.12.2
+playwright>=1.46.0
+openai>=1.40.0
+lxml>=5.2.2
+python-dotenv
+openpyxl>=3.1.2
+Flask>=3.0.0

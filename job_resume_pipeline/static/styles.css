@@ -1,0 +1,146 @@
+:root {
+  --bg: #0b0d10;
+  --panel: #12151a;
+  --text: #e6edf3;
+  --muted: #9aa7b2;
+  --accent: #3b82f6;
+  --success: #10b981;
+  --border: #1f242b;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font: 14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  color: var(--text);
+  background: radial-gradient(1200px 800px at 100% -10%, #0f172a 0%, var(--bg) 60%);
+}
+
+header {
+  position: sticky;
+  top: 0;
+  background: linear-gradient(180deg, rgba(11,13,16,0.95), rgba(11,13,16,0.8));
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 20px 10px;
+  z-index: 10;
+}
+
+h1 {
+  margin: 0 0 10px 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.header-row { display: grid; grid-template-columns: 1fr 320px; gap: 12px; align-items: center; }
+.tabs { display: flex; gap: 8px; }
+.tabs button {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.tabs button.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+
+.search-box input[type="search"] {
+  width: 100%;
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: white; }
+.btn.secondary { background: var(--panel); color: var(--text); border-color: var(--border); }
+
+main { max-width: 1280px; margin: 20px auto; padding: 0 16px; }
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 760px;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  background: rgba(18,21,26,0.8);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+.title { font-weight: 600; }
+.title .sep { color: var(--muted); margin: 0 6px; }
+.main { min-width: 0; }
+.meta { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; row-gap: 4px; }
+.meta a { color: var(--text); text-decoration: none; max-width: 480px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: bottom; }
+.meta a:hover { color: var(--accent); }
+.meta a.disabled { color: var(--muted); pointer-events: none; }
+.meta .location { max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* details removed */
+.today-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16,185,129,0.15);
+  color: var(--success);
+  border: 1px solid rgba(16,185,129,0.4);
+  font-size: 11px;
+}
+
+/* Ensure elements with the hidden attribute are actually hidden, even if a class sets display */
+.today-badge[hidden] { display: none !important; }
+
+/* List summary for counts */
+.list-summary {
+  margin: 0 0 10px 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.status { display: grid; grid-template-columns: 90px 140px 340px 72px 84px; align-items: center; column-gap: 8px; }
+.status label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.status select, .status input[type="text"] {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  height: 32px;
+}
+.status select { width: 140px; }
+.status input[type="text"] { width: 340px; }
+.status .save {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: white;
+  border-radius: 8px;
+  padding: 6px 10px;
+  height: 32px;
+  width: 72px;
+  cursor: pointer;
+}
+.status .save:disabled { opacity: 0.6; cursor: default; }
+.status .saved { color: var(--success); font-size: 12px; min-width: 48px; text-align: left; }
+.status .delete { background: #ef4444; border: 1px solid #ef4444; color: white; border-radius: 8px; height: 32px; padding: 6px 10px; cursor: pointer; }
+.status .delete.danger { background: #ef4444; }
+
+.empty {
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  padding: 30px;
+  background: rgba(18,21,26,0.5);
+}
+
+@media (max-width: 900px) {
+  .row { grid-template-columns: 1fr; gap: 8px; }
+  .status { display: flex; flex-wrap: wrap; row-gap: 8px; }
+}
+
+

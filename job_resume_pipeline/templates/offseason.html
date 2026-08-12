@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Off-Season Runner</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <style>
+      .runner { max-width: 1280px; margin: 20px auto; padding: 0 16px; display: grid; grid-template-columns: 420px 1fr; gap: 16px; }
+      .panel { background: rgba(18,21,26,0.8); border: 1px solid var(--border); border-radius: 12px; }
+      .panel h2 { margin: 0; padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 16px; }
+      .panel .body { padding: 12px 16px; }
+      .company-list { display: grid; grid-template-columns: 1fr auto auto; gap: 8px 10px; align-items: start; }
+      .company-list .name { color: var(--text); display: flex; flex-direction: column; gap: 6px; }
+      .company-list .name ul { margin: 0; padding-left: 24px; color: var(--muted); }
+      .company-list .name li { list-style: disc; }
+      .company-list .check { display: flex; align-items: start; justify-content: center; padding-top: 2px; }
+      .company-list .count { color: var(--muted); font-size: 12px; }
+      .actions { display: flex; gap: 8px; margin-top: 12px; }
+      .btn { background: var(--accent); color: white; border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+      .btn.secondary { background: var(--panel); color: var(--text); border-color: var(--border); }
+      .terminal { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 12px; line-height: 1.5; color: #cbd5e1; background: #0a0f1a; border-radius: 12px; border: 1px solid var(--border); height: 70vh; overflow: auto; padding: 12px 14px; }
+      .terminal .line { white-space: pre-wrap; word-break: break-word; }
+      header .header-row { grid-template-columns: 1fr 420px; }
+      .toolbar { display: flex; gap: 10px; align-items: center; }
+      .toolbar input, .toolbar select { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; height: 32px; }
+      .generated { display: grid; gap: 8px; }
+      .gen-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(18,21,26,0.6); }
+      .gen-row .title { font-weight: 600; }
+      .gen-row .meta { color: var(--muted); font-size: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+      .gen-row a { color: var(--text); text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Off-Season Runner</h1>
+      <div class="header-row">
+        <nav class="tabs">
+          <a class="btn secondary" href="/">← Back to Tracker</a>
+        </nav>
+        <div class="toolbar">
+          <label>Season
+            <select id="season">
+              <option>Winter 2025</option>
+              <option>Fall 2025</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <div class="runner">
+      <div class="panel">
+        <h2 id="panel-title">Companies (Off-Season)</h2>
+        <div class="body">
+          <div id="companies" class="company-list"></div>
+          <div class="actions">
+            <button id="run-selected" class="btn">Run Selected</button>
+            <button id="run-all" class="btn secondary">Run All</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Terminal</h2>
+        <div class="body">
+          <div id="terminal" class="terminal"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Generated Applications (Today)</h2>
+        <div class="body">
+          <div id="generated" class="generated"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const term = document.getElementById('terminal');
+      const companiesEl = document.getElementById('companies');
+      const runAllBtn = document.getElementById('run-all');
+      const runSelBtn = document.getElementById('run-selected');
+      const seasonSel = document.getElementById('season');
+      const panelTitle = document.getElementById('panel-title');
+      const generatedEl = document.getElementById('generated');
+
+      function appendLine(text) {
+        const div = document.createElement('div');
+        div.className = 'line';
+        div.textContent = text;
+        term.appendChild(div);
+        term.scrollTop = term.scrollHeight;
+      }
+
+      async function loadCompanies() {
+        companiesEl.innerHTML = '';
+        const season = seasonSel.value;
+        panelTitle.textContent = `Companies (${season})`;
+        try {
+          const resp = await fetch(`/api/offseason-companies?season=${encodeURIComponent(season)}`);
+          const json = await resp.json();
+          const items = json.items || [];
+          for (const it of items) {
+            const row = document.createElement('div');
+            row.style.display = 'contents';
+            const label = document.createElement('label');
+            label.className = 'name';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = it.company;
+            cb.id = 'cb-' + btoa(encodeURIComponent(it.company)).replace(/=+$/,'');
+            label.setAttribute('for', cb.id);
+            label.append(it.company);
+            if (Array.isArray(it.roles) && it.roles.length) {
+              const ul = document.createElement('ul');
+              for (const role of it.roles) {
+                const li = document.createElement('li');
+                li.textContent = role;
+                ul.appendChild(li);
+              }
+              label.appendChild(ul);
+            }
+            const checkCell = document.createElement('div');
+            checkCell.className = 'check';
+            checkCell.appendChild(cb);
+            const count = document.createElement('div');
+            count.className = 'count';
+            count.textContent = it.count + ' roles';
+            companiesEl.appendChild(label);
+            companiesEl.appendChild(checkCell);
+            companiesEl.appendChild(count);
+          }
+        } catch (e) {
+          companiesEl.textContent = 'Failed to load companies';
+        }
+      }
+
+      function run(companies) {
+        term.innerHTML = '';
+        const season = seasonSel.value;
+        const url = new URL('/api/run-offseason', window.location.origin);
+        url.searchParams.set('season', season);
+        if (Array.isArray(companies) && companies.length) {
+          url.searchParams.set('companies', companies.join(','));
+        }
+        const es = new EventSource(url);
+        es.addEventListener('start', (ev) => appendLine(ev.data));
+        es.addEventListener('end', (ev) => { appendLine('— ' + ev.data + ' —'); es.close(); loadGenerated(); });
+        es.onerror = () => { appendLine('[error] connection lost'); es.close(); };
+        es.onmessage = (ev) => appendLine(ev.data);
+      }
+
+      async function loadGenerated() {
+        generatedEl.innerHTML = '';
+        try {
+          const resp = await fetch('/api/applications');
+          const json = await resp.json();
+          const items = (json.items || []).filter(x => x.is_today);
+          if (!items.length) {
+            const empty = document.createElement('div');
+            empty.className = 'empty';
+            empty.textContent = 'No generated applications yet today';
+            generatedEl.appendChild(empty);
+            return;
+          }
+          for (const it of items) {
+            const row = document.createElement('div');
+            row.className = 'gen-row';
+            const left = document.createElement('div');
+            const title = document.createElement('div');
+            title.className = 'title';
+            title.textContent = `${it.company} · ${it.role}`;
+            const meta = document.createElement('div');
+            meta.className = 'meta';
+            const a1 = document.createElement('a'); a1.href = it.application_link; a1.target = '_blank'; a1.rel = 'noopener noreferrer'; a1.textContent = 'Application';
+            meta.appendChild(a1);
+            if (it.resume_pdf && it.resume_pdf.url) {
+              const a2 = document.createElement('a'); a2.href = it.resume_pdf.url; a2.target = '_blank'; a2.rel = 'noopener noreferrer'; a2.textContent = it.resume_pdf.filename || 'PDF'; meta.appendChild(a2);
+            }
+            if (it.location) { const span = document.createElement('span'); span.textContent = it.location; meta.appendChild(span); }
+            left.appendChild(title);
+            left.appendChild(meta);
+            const status = document.createElement('div');
+            status.textContent = (it.status && it.status.status) || 'Not Applied';
+            row.appendChild(left);
+            row.appendChild(status);
+            generatedEl.appendChild(row);
+          }
+        } catch (e) {
+          generatedEl.innerHTML = '<div class="empty">Failed to load generated items</div>';
+        }
+      }
+
+      runAllBtn.addEventListener('click', () => run([]));
+      runSelBtn.addEventListener('click', () => {
+        const selected = Array.from(companiesEl.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+        run(selected);
+      });
+      seasonSel.addEventListener('change', () => loadCompanies());
+
+      loadCompanies();
+      loadGenerated();
+    </script>
+  </body>
+  </html>
+
+
+
+
